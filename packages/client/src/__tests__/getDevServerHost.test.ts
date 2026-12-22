@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { extractHostFromUrl } from '../getDevServerHost';
+import { extractHostFromUrl, resolveHost } from '../getDevServerHost';
 
 describe('extractHostFromUrl', () => {
   it('extracts IP from Metro bundler URL', () => {
@@ -38,4 +38,16 @@ describe('extractHostFromUrl', () => {
     expect(extractHostFromUrl('http://192.168.0.162:8081'))
       .toBe('192.168.0.162');
   });
+});
+
+describe('resolveHost', () => {
+  it('keeps the network address of the computer', () => {
+    expect(resolveHost('http://192.168.0.162:8081/index.bundle')).toBe('192.168.0.162');
+  });
+
+  it.each(['http://localhost:8081/index.bundle', undefined, 'main.jsbundle'])(
+    'uses the IPv4 loopback for %s', (url) => {
+      expect(resolveHost(url)).toBe('127.0.0.1');
+    },
+  );
 });

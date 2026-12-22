@@ -1,0 +1,292 @@
+[
+  {
+    "version": 1,
+    "id": "38bd7ad4-6906-47b1-92e2-76e28ddb9f74",
+    "timestamp": 1797913216831,
+    "type": "handshake",
+    "payload": {
+      "appName": "Demo",
+      "appVersion": "1.2.3",
+      "platform": "ios",
+      "dbName": ":memory:",
+      "schemaVersion": 3,
+      "readOnly": false,
+      "capabilities": [
+        "sql-args",
+        "mark-pending",
+        "internal-tables"
+      ]
+    }
+  },
+  {
+    "version": 1,
+    "id": "bb84557d-d3ac-4ec3-a716-7daef7fcf2c3",
+    "timestamp": 1797913216832,
+    "type": "request",
+    "payload": {
+      "action": "get_database_info"
+    }
+  },
+  {
+    "version": 1,
+    "id": "bd9ba886-1b6d-420e-b82e-ac494a3e817f",
+    "timestamp": 1797913216833,
+    "type": "response",
+    "requestId": "bb84557d-d3ac-4ec3-a716-7daef7fcf2c3",
+    "payload": {
+      "action": "get_database_info",
+      "dbName": ":memory:",
+      "schemaVersion": 3,
+      "tableCount": 2,
+      "platform": "ios"
+    }
+  },
+  {
+    "version": 1,
+    "id": "9bb713df-b40c-4242-9bf7-53b7b6a72573",
+    "timestamp": 1797913216833,
+    "type": "request",
+    "payload": {
+      "action": "get_table_list"
+    }
+  },
+  {
+    "version": 1,
+    "id": "2054042b-ad9d-43de-bc8a-75bb6c0ebdc6",
+    "timestamp": 1797913216848,
+    "type": "response",
+    "requestId": "9bb713df-b40c-4242-9bf7-53b7b6a72573",
+    "payload": {
+      "action": "get_table_list",
+      "tables": [
+        {
+          "name": "inspections",
+          "recordCount": 1200
+        },
+        {
+          "name": "local_storage",
+          "recordCount": 1,
+          "internal": true
+        },
+        {
+          "name": "orphans",
+          "recordCount": 1
+        }
+      ]
+    }
+  },
+  {
+    "version": 1,
+    "id": "ccc3fb44-9968-4f15-8285-852c9c7fe1c6",
+    "timestamp": 1797913216849,
+    "type": "request",
+    "payload": {
+      "action": "get_table_data",
+      "tableName": "inspections",
+      "page": 1,
+      "pageSize": 2,
+      "orderBy": "km",
+      "orderDir": "DESC"
+    }
+  },
+  {
+    "version": 1,
+    "id": "9b52e035-4276-4fe1-926a-641b2af54f39",
+    "timestamp": 1797913216851,
+    "type": "response",
+    "requestId": "ccc3fb44-9968-4f15-8285-852c9c7fe1c6",
+    "payload": {
+      "action": "get_table_data",
+      "columns": [
+        "id",
+        "_changed",
+        "_status",
+        "title",
+        "km",
+        "note",
+        "updated_at"
+      ],
+      "rows": [
+        {
+          "id": "r1199",
+          "_changed": "",
+          "_status": "synced",
+          "title": "Inspection 1199",
+          "km": 1798.5,
+          "note": "n",
+          "updated_at": 1000
+        },
+        {
+          "id": "r1198",
+          "_changed": "",
+          "_status": "synced",
+          "title": "Inspection 1198",
+          "km": 1797,
+          "note": "n",
+          "updated_at": 1000
+        }
+      ],
+      "totalCount": 1200,
+      "page": 1,
+      "pageSize": 2
+    }
+  },
+  {
+    "version": 1,
+    "id": "b6bf4681-b7b6-4f07-a4e7-03d8a06da7cf",
+    "timestamp": 1797913216852,
+    "type": "request",
+    "payload": {
+      "action": "get_schema",
+      "tableName": "inspections"
+    }
+  },
+  {
+    "version": 1,
+    "id": "232ea5cc-976d-40e6-ad65-d1ffd276b261",
+    "timestamp": 1797913216852,
+    "type": "response",
+    "requestId": "b6bf4681-b7b6-4f07-a4e7-03d8a06da7cf",
+    "payload": {
+      "action": "get_schema",
+      "tableName": "inspections",
+      "columns": [
+        {
+          "name": "id",
+          "type": "string",
+          "isOptional": false,
+          "isIndexed": true
+        },
+        {
+          "name": "title",
+          "type": "string",
+          "isOptional": false,
+          "isIndexed": true
+        },
+        {
+          "name": "km",
+          "type": "number",
+          "isOptional": false,
+          "isIndexed": false
+        },
+        {
+          "name": "note",
+          "type": "string",
+          "isOptional": true,
+          "isIndexed": false
+        },
+        {
+          "name": "updated_at",
+          "type": "number",
+          "isOptional": false,
+          "isIndexed": false
+        }
+      ]
+    }
+  },
+  {
+    "version": 1,
+    "id": "2919001b-3036-4d43-8f07-e0bfef6a1ab5",
+    "timestamp": 1797913216852,
+    "type": "request",
+    "payload": {
+      "action": "execute_sql",
+      "sql": "SELECT id, km FROM inspections LIMIT 2"
+    }
+  },
+  {
+    "version": 1,
+    "id": "dedfc402-7a78-4d2e-9372-3cf0bdb20b94",
+    "timestamp": 1797913216853,
+    "type": "response",
+    "requestId": "2919001b-3036-4d43-8f07-e0bfef6a1ab5",
+    "payload": {
+      "action": "execute_sql",
+      "columns": [
+        "id",
+        "km"
+      ],
+      "rows": [
+        {
+          "id": "r0000",
+          "km": 0
+        },
+        {
+          "id": "r0001",
+          "km": 1.5
+        }
+      ],
+      "rowCount": 2,
+      "executionTimeMs": 1
+    }
+  },
+  {
+    "version": 1,
+    "id": "878ce384-4d66-4638-b03e-7562989216f3",
+    "timestamp": 1797913216854,
+    "type": "request",
+    "payload": {
+      "action": "update_record",
+      "tableName": "inspections",
+      "recordId": "r0000",
+      "column": "km",
+      "value": "9"
+    }
+  },
+  {
+    "version": 1,
+    "id": "f25d2994-977f-48db-9b36-755fdf061f00",
+    "timestamp": 1797913216858,
+    "type": "response",
+    "requestId": "878ce384-4d66-4638-b03e-7562989216f3",
+    "payload": {
+      "action": "update_record",
+      "success": true
+    }
+  },
+  {
+    "version": 1,
+    "id": "7a8fb5a1-fb6b-45e0-8b2d-2e7f56bfb836",
+    "timestamp": 1797913216859,
+    "type": "request",
+    "payload": {
+      "action": "delete_records",
+      "tableName": "inspections",
+      "recordIds": [
+        "r0005"
+      ]
+    }
+  },
+  {
+    "version": 1,
+    "id": "217a7cfe-88ee-4a36-b959-e894af3ed386",
+    "timestamp": 1797913216860,
+    "type": "response",
+    "requestId": "7a8fb5a1-fb6b-45e0-8b2d-2e7f56bfb836",
+    "payload": {
+      "action": "delete_records",
+      "deletedCount": 1
+    }
+  },
+  {
+    "version": 1,
+    "id": "c2489a65-b591-4b93-81a8-d2da60ac1f73",
+    "timestamp": 1797913216861,
+    "type": "request",
+    "payload": {
+      "action": "execute_sql",
+      "sql": "SELECT nope FROM inspections"
+    }
+  },
+  {
+    "version": 1,
+    "id": "cc966c57-b55e-4026-9401-9c4df38be398",
+    "timestamp": 1797913216862,
+    "type": "response",
+    "requestId": "c2489a65-b591-4b93-81a8-d2da60ac1f73",
+    "payload": {
+      "action": "execute_sql",
+      "error": "no such column: nope"
+    }
+  }
+]

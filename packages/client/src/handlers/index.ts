@@ -1,5 +1,6 @@
 import type { RequestPayload, ResponsePayload, RequestAction } from '@table-tamer/core';
 import type { Database } from '@nozbe/watermelondb';
+import { sqlKind } from '../sqlKind';
 import { handleGetDatabaseInfo } from './databaseInfo';
 import { handleGetTableList } from './tableList';
 import { handleGetTableData } from './tableData';
@@ -38,15 +39,11 @@ export async function handleRequest(
     };
   }
 
-  if (readOnly && payload.action === 'execute_sql') {
-    const trimmed = payload.sql.trim().toUpperCase();
-    const isRead = trimmed.startsWith('SELECT') || trimmed.startsWith('PRAGMA') || trimmed.startsWith('EXPLAIN');
-    if (!isRead) {
-      return {
-        action: payload.action,
-        error: 'Write operations are disabled in read-only mode',
-      };
-    }
+  if (readOnly && payload.action === 'execute_sql' && sqlKind(payload.sql) === 'write') {
+    return {
+      action: payload.action,
+      error: 'Write operations are disabled in read-only mode',
+    };
   }
 
   const handler = handlers[payload.action];
