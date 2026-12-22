@@ -76,11 +76,11 @@ adb reverse tcp:8765 tcp:8765
 
 ### iOS Simulator
 
-Works out of the box — `localhost` on the simulator routes to the host machine.
+Works out of the box — `127.0.0.1` on the simulator routes to the host machine.
 
 ### iOS Physical Device
 
-Not directly supported via `localhost`. You'll need to use your computer's local IP address:
+The client finds your computer's address through Metro. If that fails, pass the local IP address:
 
 ```typescript
 connectInspector({
@@ -143,12 +143,10 @@ npm install
 
 The typical development cycle involves 3 terminals:
 
-**Terminal 1 — Desktop app (Electron)**
+**Terminal 1 — Desktop app** (needs [Rust](https://rustup.rs))
 ```bash
 cd table-tamer
-
-# Rebuild everything and launch the desktop app
-pnpm build && pnpm --filter @table-tamer/app dev
+pnpm --filter @table-tamer/desktop app:dev
 ```
 
 **Terminal 2 — React Native Metro bundler**
@@ -185,17 +183,7 @@ Then just run `pnpm dev:sync` after every change.
 
 ### Watching for changes
 
-For the desktop app UI, you can use the Vite dev server with hot reload:
-
-```bash
-# Terminal 1: Vite dev server (hot reload for renderer)
-cd table-tamer/packages/app
-pnpm dev:renderer
-
-# Terminal 2: Electron (needs manual restart for main process changes)
-cd table-tamer/packages/app
-pnpm dev
-```
+`app:dev` already watches the desktop app: the interface updates by itself, and a change in Rust restarts the app. The page only works in the window that it opens, not in a browser.
 
 For the client library, use watch mode:
 
@@ -232,9 +220,8 @@ Add it to your RN project's scripts for convenience:
 | Changes not reflected in RN app | Run `yarn install --force` in your RN project after rebuilding |
 | Metro serves stale bundle | Restart Metro with `--reset-cache` |
 | `Cannot find module '@table-tamer/client'` | Run `yarn install` in your RN project |
-| Desktop app doesn't start | Run `pnpm build` first (the `dev` script needs compiled main process) |
+| Desktop app doesn't start | Look for a Rust error in the terminal. The first build takes a few minutes |
 | `adb reverse` lost after device reconnect | Re-run `adb reverse tcp:8765 tcp:8765` |
-| Electron main process changes not applied | Quit and restart the desktop app (`Cmd+Q`, then `pnpm --filter @table-tamer/app dev`) |
 | Core type changes not in client | Rebuild core first: `pnpm --filter @table-tamer/core build`, then client |
 
 ### Project structure for contributors
@@ -253,17 +240,10 @@ table-tamer/
 │   │       ├── connection.ts         # WebSocket with auto-reconnect
 │   │       └── handlers/             # One handler per action
 │   │
-│   ├── app/            # Electron desktop app
-│   │   └── src/
-│   │       ├── main/          # Electron main process (Node.js)
-│   │       │   ├── main.ts    # Window, lifecycle
-│   │       │   ├── wsServer.ts # WebSocket server
-│   │       │   └── preload.ts  # IPC bridge
-│   │       └── renderer/       # React frontend (Vite)
-│   │           ├── App.tsx
-│   │           ├── components/
-│   │           ├── hooks/
-│   │           └── stores/
+│   ├── desktop/        # Desktop app (Rust, Tauri and React)
+│   │   ├── core/          # Server, requests, data and settings, without Tauri
+│   │   ├── src-tauri/     # Window, menu, files and updates
+│   │   └── src/           # React interface
 │   │
 │   └── table-tamer/    # Unified npm wrapper package
 │       └── src/
@@ -282,7 +262,7 @@ pnpm --filter @table-tamer/core build
 pnpm --filter @table-tamer/client build
 
 # 3. App depends on core
-pnpm --filter @table-tamer/app build
+pnpm --filter @table-tamer/desktop build
 
 # 4. Wrapper depends on core + client
 pnpm --filter table-tamer build

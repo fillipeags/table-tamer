@@ -24,7 +24,7 @@ This document tracks pending improvements, known issues, and planned features.
 ### Windows code signing
 - **Status**: Planned
 - **Issue**: Windows shows SmartScreen warning for unsigned executables
-- **Fix**: Purchase an EV code signing certificate and configure in electron-builder
+- **Fix**: Purchase an EV code signing certificate and configure it in `tauri.conf.json`
 
 ### Lockfile sync after release-it bump
 - **Status**: ✅ Done
@@ -34,39 +34,51 @@ This document tracks pending improvements, known issues, and planned features.
 - **Status**: ✅ Done
 - **Fix**: `publish-npm` now depends only on `create-release`, not `build-binaries`
 
+### Automatic updates
+- **Status**: Done in the code, waits for the signing key (see `docs/releasing.md`)
+- **Issue**: Releases up to 0.6.2 did not include `latest*.yml`, so the desktop app never found updates
+- **Fix**: The Rust app reads a signed `latest.json`. Updating an installed test build to a newer one worked on macOS
+
+### Remove `packages/app`
+- **Status**: Planned
+- **Issue**: The Electron app is still in the repository, but is no longer built or released
+- **Fix**: Remove it after the Rust app is proven on iOS and Android
+
 ## Feature Improvements
 
 ### Data Grid
-- [ ] Column sorting — click header to sort ASC/DESC
-- [ ] Column filtering — filter by value, contains, null/not-null
-- [ ] Column resizing — drag column borders to resize
-- [ ] Export to CSV/JSON — export current view or query results
-- [ ] Cell copy — click to copy cell value to clipboard
-- [ ] Keyboard navigation — arrow keys to navigate cells
+- [x] Column sorting — click header to sort ASC/DESC
+- [x] Column filtering — filter by value, contains, null/not-null
+- [x] Column resizing — drag column borders to resize
+- [x] Export to CSV/JSON — export current view or query results
+- [x] Cell copy — click to copy cell value to clipboard
+- [x] Keyboard navigation — arrow keys to navigate cells
 
 ### SQL Console
-- [ ] Syntax highlighting — integrate CodeMirror 6 for SQL highlighting
-- [ ] Auto-complete — table names, column names
+- [x] Syntax highlighting — integrate CodeMirror 6 for SQL highlighting
+- [x] Auto-complete — table names, column names
 - [ ] Multi-statement execution — run multiple queries separated by `;`
-- [ ] Query explain/plan — show EXPLAIN output for query optimization
+- [x] Query explain/plan — show EXPLAIN output for query optimization
 
 ### Schema Graph
 - [ ] Show column details on node hover/click
-- [ ] Auto-layout algorithm (e.g., dagre/elk) for better positioning
-- [ ] Highlight related tables on node selection
+- [x] Auto-layout algorithm (e.g., dagre/elk) for better positioning
+- [x] Highlight related tables on node selection
 - [ ] Show relationship cardinality (1:1, 1:N, N:M)
 - [ ] Filter/search nodes
 
 ### Desktop App
-- [ ] Multiple simultaneous device connections with tab-per-device
+- [x] Multiple simultaneous device connections with tab-per-device
 - [ ] Diff view — compare data between two snapshots
 - [ ] Activity log — record all update/delete operations with undo capability
 - [ ] Data import — import CSV/JSON into tables
-- [ ] Favorites — pin frequently accessed tables to the top of the sidebar
-- [ ] Dark/light theme toggle
-- [ ] Keyboard shortcuts (Cmd+K command palette, Cmd+S save query, etc.)
+- [x] Favorites — pin frequently accessed tables to the top of the sidebar
+- [x] Dark/light theme toggle
+- [x] Keyboard shortcuts (Cmd+K command palette, Cmd+S save query, etc.)
 
 ### Client Library
+- [x] Prerelease builds of WatermelonDB and tables outside the schema
+- [x] Edits and deletions visible to the running app
 - [ ] Support for Realm database
 - [ ] Support for expo-sqlite
 - [ ] Support for TypeORM
@@ -75,7 +87,7 @@ This document tracks pending improvements, known issues, and planned features.
 
 ## Performance
 
-- [ ] Virtual scrolling for large datasets (>10k rows)
+- [x] Virtual scrolling for large datasets (>10k rows)
 - [ ] Lazy loading for schema graph (load schemas on demand, not all at once)
 - [ ] WebSocket message compression for large result sets
 - [ ] Debounce schema fetches to avoid hammering the device on connect
@@ -84,6 +96,7 @@ This document tracks pending improvements, known issues, and planned features.
 
 - [x] Read-only mode — `readOnly: true` option blocks all write operations
 - [ ] Connection authentication — optional token/password to prevent unauthorized access
+- [x] Read-only mode also blocks PRAGMAs that write
 - [x] SQL injection prevention — parameterized queries for update/delete handlers
 
 ## Documentation

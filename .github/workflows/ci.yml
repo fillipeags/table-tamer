@@ -3,10 +3,20 @@ name: CI
 on:
   pull_request:
     branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   lint-and-build:
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
 
@@ -22,7 +32,9 @@ jobs:
       - run: pnpm build
 
   test:
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
 
@@ -45,18 +57,10 @@ jobs:
           path: coverage/
           retention-days: 14
 
-  build-binaries:
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - os: macos-latest
-            platform: mac
-          - os: ubuntu-latest
-            platform: linux
-          - os: windows-latest
-            platform: win
-    runs-on: ${{ matrix.os }}
+  rust:
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
 
@@ -67,23 +71,83 @@ jobs:
           node-version: 22
           cache: 'pnpm'
 
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm build
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
 
-      - name: Build Electron app
-        run: pnpm --filter @table-tamer/app dist:${{ matrix.platform }}
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: packages/desktop
+
+      - name: Install the Linux libraries
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev librsvg2-dev libxdo-dev libssl-dev patchelf
+
+      - run: pnpm install --frozen-lockfile
+      # The app embeds the built interface
+      - run: pnpm --filter @table-tamer/desktop build
+      - run: pnpm --filter @table-tamer/desktop lint:rust
+      - run: pnpm --filter @table-tamer/desktop test:rust
+
+      - name: Check that the generated types are committed
+        run: git diff --exit-code packages/desktop/src/generated
+
+  build-binaries:
+    needs: [lint-and-build, test, rust]
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            platform: mac
+            bundles: app,dmg
+          # The oldest one that has WebKitGTK 4.1, so that the app also opens in older systems
+          - os: ubuntu-22.04
+            platform: linux
+            bundles: deb,appimage
+          - os: windows-latest
+            platform: win
+            bundles: nsis
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: 'pnpm'
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: packages/desktop
+
+      - name: Install the Linux libraries
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev librsvg2-dev libxdo-dev libssl-dev patchelf
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Build the app
+        run: pnpm --filter @table-tamer/desktop app:build --bundles ${{ matrix.bundles }}
+
+      - name: Name the installers
+        shell: bash
+        run: node packages/desktop/scripts/release.mjs collect packages/desktop/target/release/bundle installers "$(node -p "require('./package.json').version")"
 
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
         with:
           name: table-tamer-${{ matrix.platform }}-pr${{ github.event.pull_request.number }}
-          path: |
-            packages/app/out/*.dmg
-            packages/app/out/*.zip
-            packages/app/out/*.exe
-            packages/app/out/*.deb
-            packages/app/out/*.AppImage
-          if-no-files-found: ignore
+          path: installers/
           retention-days: 7

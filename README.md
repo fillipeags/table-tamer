@@ -31,23 +31,23 @@ Table Tamer is an open-source developer tool for inspecting and modifying Waterm
 
 ## Features
 
-- **Real-time database inspection** — Browse all tables, view records with pagination, and inspect schema
-- **SQL Console** — Execute arbitrary SQL queries with syntax highlighting and result display
-- **Inline editing** — Double-click any cell to edit values directly with confirmation dialogs
-- **Bulk operations** — Multi-select rows for bulk delete with confirmation
-- **Schema graph** — Visualize table relationships with an interactive graph view (powered by ReactFlow)
-- **Saved queries** — Save, import, and export frequently used queries in JSON format
-- **Theme customization** — Built-in theme presets and custom color picker
-- **Auto-reconnect** — Resilient WebSocket connection with automatic reconnection
-- **Cross-platform** — Desktop app runs on macOS, Windows, and Linux
+- **Tables and records** — Browse, sort, filter and page through big tables, with a panel that shows the whole record as fields or JSON
+- **Safe editing** — Edits wait in a list until you apply them, and you see the old and the new value. By default they do not mark the record as pending for the next sync
+- **SQL** — Highlighting, completion of tables and columns, query plan, history and saved queries
+- **Related records** — Follow a link to another table, or see what points to a record
+- **Schema graph** — See how the tables relate, one table at a time or all together
+- **Export** — CSV, JSON and SQL inserts, to a file or to the clipboard
+- **Several apps at once** — Each connected app keeps its own tabs, and gets them back when it reconnects
+- **Light and dark** — Follows the system, with your own colors if you want
+- **Cross-platform** — macOS (Apple Silicon), Windows and Linux
 
 ## How It Works
 
 ```
-[React Native App] <--WatermelonDB APIs--> [Client Library] <--WebSocket--> [Desktop App (Electron)]
+[React Native App] <--WatermelonDB APIs--> [Client Library] <--WebSocket--> [Desktop App]
 ```
 
-- The **Desktop app** (Electron) starts a WebSocket server on port 8765
+- The **Desktop app** starts a WebSocket server on port 8765
 - The **Client library** (in your RN app) connects as a WebSocket client
 - The desktop app sends requests (e.g., "list tables"), the client executes via WatermelonDB APIs and returns responses
 
@@ -124,7 +124,7 @@ connectInspector({
 adb reverse tcp:8765 tcp:8765
 ```
 
-**Simulators/Emulators:** Work out of the box with `localhost`.
+**Simulators/Emulators:** Work out of the box. The client connects to `127.0.0.1`.
 
 ### 5. Launch Table Tamer desktop app
 
@@ -134,9 +134,14 @@ Download from [Releases](https://github.com/fillipeags/table-tamer/releases) or 
 git clone https://github.com/fillipeags/table-tamer.git
 cd table-tamer
 pnpm install
-pnpm build
-pnpm --filter @table-tamer/app dev
+pnpm --filter @table-tamer/desktop app:dev   # needs Rust: https://rustup.rs
 ```
+
+The command opens its own window. The page at `localhost:5183` does not work in a browser.
+
+### Coming from 0.6 or earlier
+
+The new app replaces the Electron one and brings the saved queries, colors and user on the first start. On Windows, uninstall the earlier version by hand if both show up. From this version on, the app updates itself.
 
 ## Architecture
 
@@ -147,7 +152,8 @@ table-tamer/
 ├── packages/
 │   ├── core/       # @table-tamer/core — Protocol types, constants
 │   ├── client/     # @table-tamer/client — RN client library
-│   └── app/        # @table-tamer/app — Electron desktop app
+│   ├── desktop/    # @table-tamer/desktop — Desktop app: Rust, Tauri and React
+│   └── app/        # @table-tamer/app — Earlier desktop app (Electron), no longer released
 ├── .github/
 │   └── workflows/  # CI/CD pipelines
 └── ...
@@ -167,16 +173,18 @@ Communication uses a simple JSON-over-WebSocket protocol:
 | `update_record` | Server → Client | Update a single cell value |
 | `delete_records` | Server → Client | Delete rows by ID |
 
+The client says what it can do in the `capabilities` of its first message, so the desktop app also works with earlier clients.
+
 ### Tech Stack
 
 | Layer | Technology |
 |-------|-----------|
-| Desktop | Electron 35, React 19, Vite 6, Tailwind CSS 4 |
+| Desktop | Rust, Tauri 2, React 19, Vite 6 |
 | State | Zustand |
-| Data Grid | Custom (no heavy dependencies) |
+| Data Grid | Custom, with TanStack Virtual |
 | Graph View | ReactFlow |
-| WebSocket | `ws` (server), native WebSocket (client) |
-| Build | pnpm, Turborepo, tsup, electron-builder |
+| WebSocket | `tokio-tungstenite` (server), native WebSocket (client) |
+| Build | pnpm, Turborepo, tsup, Tauri |
 
 ## Client API
 
@@ -197,6 +205,8 @@ interface ConnectInspectorOptions {
   onDisconnect?: () => void; // Called when connection is lost
 }
 ```
+
+Edits and deletions go through WatermelonDB, so the running app sees them right away. The exceptions are tables without a registered model and changes made in the SQL console, which the app only sees on its next read. They do not mark the record as pending for the next sync, unless the desktop app asks for it.
 
 ### `disconnectInspector()`
 
@@ -219,20 +229,18 @@ pnpm install
 pnpm build
 
 # Run desktop app in dev mode
-pnpm --filter @table-tamer/app dev
+pnpm --filter @table-tamer/desktop app:dev
 
 # Lint
 pnpm lint
 
-# Build distributables
-pnpm dist:mac    # macOS .dmg
-pnpm dist:win    # Windows .exe
-pnpm dist:linux  # Linux .deb / .AppImage
+# Build the installers of this system
+pnpm dist
 ```
 
 ### Tests
 
-Tests are written with [Vitest](https://vitest.dev/) and cover the `core`, `client`, and `table-tamer` packages.
+Tests are written with [Vitest](https://vitest.dev/) and cover the `core`, `client`, `table-tamer` and `desktop` packages. The Rust side has its own.
 
 ```bash
 # Run all tests
@@ -246,6 +254,9 @@ pnpm test:coverage
 
 # Run tests for a specific package
 pnpm --filter @table-tamer/core test
+
+# Rust tests
+pnpm --filter @table-tamer/desktop test:rust
 ```
 
 Test files live in `src/__tests__/` within each package.
