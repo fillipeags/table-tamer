@@ -24,6 +24,7 @@ const packages = [
   'packages/client/package.json',
   'packages/app/package.json',
   'packages/table-tamer/package.json',
+  'packages/desktop/package.json',
 ];
 
 for (const pkgPath of packages) {

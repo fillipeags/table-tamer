@@ -1,46 +1,52 @@
 import type { GetTableListRequest, GetTableListResponse, TableListItem } from '@table-tamer/core';
 import type { Database } from '@nozbe/watermelondb';
-import { Q } from '@nozbe/watermelondb';
+import { queryRaw } from '../tableInfo';
+
+/** SQLite limits how many SELECTs a compound query can have. */
+const BATCH_SIZE = 50;
 
 export async function handleGetTableList(
   _request: GetTableListRequest,
   database: Database
 ): Promise<GetTableListResponse> {
-  const tableNames = Object.keys(database.schema.tables);
-  const tables: TableListItem[] = [];
+  const schemaTables = Object.keys(database.schema.tables);
+  const tables = [
+    ...(await countRecords(database, schemaTables)),
+    ...(await listInternalTables(database, schemaTables)),
+  ];
+  tables.sort((a, b) => a.name.localeCompare(b.name));
 
-  // Use the first table's collection to run UNION ALL count queries
-  const firstTable = tableNames[0];
-  if (!firstTable) {
-    return { action: 'get_table_list', tables: [] };
-  }
+  return { action: 'get_table_list', tables };
+}
 
-  const collection = database.collections.get(firstTable);
-
-  // Batch in groups of 50 to avoid SQLite compound SELECT limits
-  const batchSize = 50;
-  for (let i = 0; i < tableNames.length; i += batchSize) {
-    const batch = tableNames.slice(i, i + batchSize);
-    const sql = batch
+async function countRecords(database: Database, tableNames: string[]): Promise<TableListItem[]> {
+  const items: TableListItem[] = [];
+  for (let i = 0; i < tableNames.length; i += BATCH_SIZE) {
+    const sql = tableNames
+      .slice(i, i + BATCH_SIZE)
       .map((name) => `SELECT '${name}' as table_name, COUNT(*) as cnt FROM "${name}"`)
       .join(' UNION ALL ');
 
-    const rows: any[] = await collection
-      .query(Q.unsafeSqlQuery(sql))
-      .unsafeFetchRaw();
-
-    for (const row of rows) {
-      tables.push({
-        name: row.table_name,
-        recordCount: row.cnt,
-      });
+    for (const row of await queryRaw(database, sql)) {
+      items.push({ name: row.table_name, recordCount: row.cnt });
     }
   }
+  return items;
+}
 
-  tables.sort((a, b) => a.name.localeCompare(b.name));
-
-  return {
-    action: 'get_table_list',
-    tables,
-  };
+/** Tables that libraries create outside the schema. Never prevents listing the others. */
+async function listInternalTables(
+  database: Database,
+  schemaTables: string[],
+): Promise<TableListItem[]> {
+  try {
+    const rows = await queryRaw(database, `SELECT name FROM sqlite_master WHERE type = 'table'`);
+    const names = rows
+      .map((row) => row.name)
+      .filter((name) => name && !name.startsWith('sqlite_') && !schemaTables.includes(name));
+    const items = await countRecords(database, names);
+    return items.map((item) => ({ ...item, internal: true }));
+  } catch {
+    return [];
+  }
 }

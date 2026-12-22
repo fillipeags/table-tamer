@@ -78,7 +78,7 @@ describe('connectInspector / disconnectInspector', () => {
     connectInspector({ database });
 
     expect(MockWebSocket.instances).toHaveLength(1);
-    expect(MockWebSocket.instances[0].url).toBe('ws://localhost:8765');
+    expect(MockWebSocket.instances[0].url).toBe('ws://127.0.0.1:8765');
 
     disconnectInspector();
   });
@@ -117,6 +117,27 @@ describe('connectInspector / disconnectInspector', () => {
     expect(sentMessage.payload.dbName).toBe('mydb');
     expect(sentMessage.payload.schemaVersion).toBe(3);
 
+    disconnectInspector();
+  });
+
+  it.each([true, false])('tells the desktop app what it supports (readOnly: %s)', async (readOnly) => {
+    const { connectInspector, disconnectInspector } = await importModule();
+    connectInspector({ database: createMockDatabase(), readOnly });
+
+    const ws = MockWebSocket.instances[0];
+    ws.simulateOpen();
+
+    expect(JSON.parse(ws.send.mock.calls[0][0]).payload).toMatchObject({
+      readOnly,
+      capabilities: ['sql-args', 'mark-pending', 'internal-tables'],
+    });
+    disconnectInspector();
+  });
+
+  it('keeps an explicit localhost', async () => {
+    const { connectInspector, disconnectInspector } = await importModule();
+    connectInspector({ database: createMockDatabase(), host: 'localhost' });
+    expect(MockWebSocket.instances[0].url).toBe('ws://localhost:8765');
     disconnectInspector();
   });
 

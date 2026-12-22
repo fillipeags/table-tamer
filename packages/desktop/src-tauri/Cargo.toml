@@ -1,0 +1,23 @@
+[package]
+name = "table-tamer"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[lints]
+workspace = true
+
+[build-dependencies]
+tauri-build = { version = "2.8.1", features = [] }
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["float_roundtrip"] }
+tauri = { version = "2.13.1", features = [] }
+tauri-plugin-dialog = "2"
+tempfile = "3"
+tokio = { version = "1", features = ["sync"] }
+tt-core = { path = "../core" }
+ts-rs = "12.0.1"
+tauri-plugin-updater = "2.14.1"
+tauri-plugin-window-state = "2"

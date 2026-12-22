@@ -21,6 +21,8 @@ export interface ConnectInspectorOptions {
   onDisconnect?: () => void;
 }
 
+const CAPABILITIES = ['sql-args', 'mark-pending', 'internal-tables'];
+
 let activeClient: TableTamerClient | null = null;
 
 class TableTamerClient {
@@ -45,6 +47,8 @@ class TableTamerClient {
       platform: this.platform,
       dbName: (options.database.adapter as any).dbName || 'unknown',
       schemaVersion: options.database.schema.version,
+      readOnly: this.readOnly,
+      capabilities: CAPABILITIES,
     };
 
     this.connection = new Connection({

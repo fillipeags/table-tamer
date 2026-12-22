@@ -44,7 +44,7 @@
     "@table-tamer/client": "workspace:*"
   },
   "peerDependencies": {
-    "@nozbe/watermelondb": ">=0.26.0"
+    "@nozbe/watermelondb": ">=0.26.0 || >=0.28.1-0"
   },
   "devDependencies": {
     "@nozbe/watermelondb": "^0.28.0",

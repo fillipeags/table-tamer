@@ -83,7 +83,7 @@ describe('Connection', () => {
 
     connection.connect();
 
-    expect(MockWebSocket.instances[0].url).toBe('ws://localhost:8765');
+    expect(MockWebSocket.instances[0].url).toBe('ws://127.0.0.1:8765');
   });
 
   it('calls onConnect when WebSocket opens', () => {

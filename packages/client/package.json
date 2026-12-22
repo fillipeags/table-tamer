@@ -43,10 +43,12 @@
     "@table-tamer/core": "workspace:*"
   },
   "peerDependencies": {
-    "@nozbe/watermelondb": ">=0.26.0"
+    "@nozbe/watermelondb": ">=0.26.0 || >=0.28.1-0"
   },
   "devDependencies": {
     "@nozbe/watermelondb": "^0.28.0",
+    "@types/semver": "^7",
+    "semver": "^7.7.4",
     "tsup": "^8.4.0",
     "typescript": "^5.8.0"
   }

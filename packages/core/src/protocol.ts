@@ -22,6 +22,9 @@ export interface HandshakePayload {
   platform: string;
   dbName: string;
   schemaVersion: number;
+  readOnly?: boolean;
+  /** Features of this client that older versions do not have. */
+  capabilities?: string[];
 }
 
 export interface HandshakeMessage extends MessageEnvelope {
@@ -64,12 +67,16 @@ export interface UpdateRecordRequest {
   recordId: string;
   column: string;
   value: unknown;
+  /** Mark the record as pending for the next sync. Off by default. */
+  markPending?: boolean;
 }
 
 export interface DeleteRecordsRequest {
   action: 'delete_records';
   tableName: string;
   recordIds: string[];
+  /** Mark the record as pending for the next sync. Off by default. */
+  markPending?: boolean;
 }
 
 export type RequestPayload =
@@ -98,6 +105,8 @@ export interface DatabaseInfoResponse {
 export interface TableListItem {
   name: string;
   recordCount: number;
+  /** The table is not in the WatermelonDB schema. */
+  internal?: boolean;
 }
 
 export interface GetTableListResponse {
@@ -125,6 +134,8 @@ export interface GetSchemaResponse {
   action: 'get_schema';
   tableName: string;
   columns: ColumnInfo[];
+  /** Only for tables outside the schema. The others always use `id`. */
+  primaryKey?: string;
 }
 
 export interface ExecuteSqlResponse {

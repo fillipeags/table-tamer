@@ -10,6 +10,7 @@ permissions:
 jobs:
   check-release:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     outputs:
       should_release: ${{ steps.check.outputs.should_release }}
       bump_type: ${{ steps.check.outputs.bump_type }}
@@ -60,10 +61,28 @@ jobs:
 
           echo "should_release=true" >> $GITHUB_OUTPUT
 
-  create-release:
+  # An app without the key can never update itself, so nothing is published before it exists
+  check-key:
     needs: check-release
     if: needs.check-release.outputs.should_release == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Look for the update key
+        env:
+          PUBLIC: ${{ vars.UPDATER_PUBKEY }}
+          PRIVATE: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+        run: |
+          if [ -z "$PUBLIC" ] || [ -z "$PRIVATE" ]; then
+            echo "::error::The update key is missing. See docs/releasing.md"
+            exit 1
+          fi
+
+  create-release:
+    needs: [check-release, check-key]
+    if: needs.check-release.outputs.should_release == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
     outputs:
       version: ${{ steps.release.outputs.version }}
       tag: ${{ steps.release.outputs.tag }}
@@ -104,7 +123,7 @@ jobs:
           TAG="${{ steps.release.outputs.tag }}"
           # Extract latest changelog section
           NOTES=$(awk '/^## \[/{if(found)exit; found=1} found' CHANGELOG.md)
-          gh release create "$TAG" --title "$TAG" --notes "$NOTES" --latest
+          gh release create "$TAG" --title "$TAG" --notes "$NOTES" --latest=false
 
   build-binaries:
     needs: create-release
@@ -114,12 +133,18 @@ jobs:
         include:
           - os: macos-latest
             platform: mac
-          - os: ubuntu-latest
+            bundles: app,dmg
+          # The oldest one that has WebKitGTK 4.1, so that the app also opens in older systems
+          - os: ubuntu-22.04
             platform: linux
+            bundles: deb,appimage
           - os: windows-latest
             platform: win
+            bundles: nsis
     runs-on: ${{ matrix.os }}
-
+    timeout-minutes: 60
+    env:
+      VERSION: ${{ needs.create-release.outputs.version }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -132,36 +157,70 @@ jobs:
           node-version: 22
           cache: 'pnpm'
 
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm build
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
 
-      - name: Build Electron app
-        run: pnpm --filter @table-tamer/app dist:${{ matrix.platform }}
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: packages/desktop
+
+      - name: Install the Linux libraries
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev librsvg2-dev libxdo-dev libssl-dev patchelf
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Turn updates on
+        run: node packages/desktop/scripts/release.mjs config packages/desktop/release.conf.json
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          CSC_LINK: ${{ matrix.platform == 'mac' && secrets.CSC_LINK || '' }}
-          CSC_KEY_PASSWORD: ${{ matrix.platform == 'mac' && secrets.CSC_KEY_PASSWORD || '' }}
+          UPDATER_PUBKEY: ${{ vars.UPDATER_PUBKEY }}
+
+      - name: Build the app
+        run: pnpm --filter @table-tamer/desktop app:build --bundles ${{ matrix.bundles }} --config release.conf.json
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          APPLE_CERTIFICATE: ${{ matrix.platform == 'mac' && secrets.CSC_LINK || '' }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ matrix.platform == 'mac' && secrets.CSC_KEY_PASSWORD || '' }}
           APPLE_ID: ${{ matrix.platform == 'mac' && secrets.APPLE_ID || '' }}
-          APPLE_APP_SPECIFIC_PASSWORD: ${{ matrix.platform == 'mac' && secrets.APPLE_APP_SPECIFIC_PASSWORD || '' }}
+          APPLE_PASSWORD: ${{ matrix.platform == 'mac' && secrets.APPLE_APP_SPECIFIC_PASSWORD || '' }}
           APPLE_TEAM_ID: ${{ matrix.platform == 'mac' && secrets.APPLE_TEAM_ID || '' }}
 
+      - name: Name the installers
+        shell: bash
+        run: node packages/desktop/scripts/release.mjs collect packages/desktop/target/release/bundle installers "$VERSION"
+
       - name: Upload binaries to Release
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: ${{ needs.create-release.outputs.tag }}
-          files: |
-            packages/app/out/*.dmg
-            packages/app/out/*.zip
-            packages/app/out/*.exe
-            packages/app/out/*.deb
-            packages/app/out/*.AppImage
-            packages/app/out/*.blockmap
+        shell: bash
+        run: gh release upload "v$VERSION" installers/* --clobber
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  # Installed apps look for updates in the latest release, so it becomes that only when it is complete
+  publish-update:
+    needs: [create-release, build-binaries]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      VERSION: ${{ needs.create-release.outputs.version }}
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.create-release.outputs.tag }}
+
+      - run: gh release download "v$VERSION" --pattern '*.sig' --dir signatures
+      - run: node packages/desktop/scripts/release.mjs latest signatures "$VERSION"
+      - run: gh release upload "v$VERSION" signatures/latest.json --clobber
+      - run: gh release edit "v$VERSION" --latest
 
   publish-npm:
     needs: [create-release]
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with:
