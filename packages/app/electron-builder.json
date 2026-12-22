@@ -15,6 +15,7 @@
   "icon": "build/icons/icon.png",
   "mac": {
     "target": ["dmg", "zip"],
+    "artifactName": "Table-Tamer-${version}-${arch}-mac.${ext}",
     "icon": "build/icons/icon.icns",
     "category": "public.app-category.developer-tools",
     "hardenedRuntime": true,
@@ -41,8 +42,12 @@
     "icon": "build/icons/icon.png"
   },
   "nsis": {
+    "artifactName": "Table-Tamer-Setup-${version}.${ext}",
     "oneClick": false,
     "allowToChangeInstallationDirectory": true
+  },
+  "portable": {
+    "artifactName": "Table-Tamer-Portable-${version}.${ext}"
   },
   "linux": {
     "target": ["deb", "AppImage"],

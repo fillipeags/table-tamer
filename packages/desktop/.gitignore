@@ -1,0 +1,4 @@
+target/
+dist/
+src-tauri/gen/
+release.conf.json

@@ -1,0 +1,14 @@
+[workspace]
+members = ["core", "src-tauri"]
+resolver = "2"
+
+[workspace.lints.clippy]
+unwrap_used = "warn"
+expect_used = "warn"
+
+[profile.release]
+lto = true
+codegen-units = 1
+opt-level = "s"
+strip = true
+panic = "abort"

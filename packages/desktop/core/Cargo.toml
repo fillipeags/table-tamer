@@ -1,0 +1,24 @@
+[package]
+name = "tt-core"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+futures-util = "0.3"
+rusty-leveldb = "4"
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["float_roundtrip", "preserve_order"] }
+socket2 = "0.6"
+tempfile = "3"
+thiserror = "2"
+tokio = { version = "1", features = ["macros", "net", "rt-multi-thread", "sync", "time"] }
+tokio-tungstenite = "0.30.0"
+ts-rs = { version = "12.0.1", features = ["serde-json-impl"] }
+uuid = { version = "1", features = ["v4"] }
+
+[dev-dependencies]
+rusqlite = { version = "0.44", features = ["bundled"] }
